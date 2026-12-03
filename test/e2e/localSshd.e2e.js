@@ -276,7 +276,11 @@ test('pushes to and pulls from a stand-in server over ssh/rsync', { skip: !SSHD 
 	assert.ok(!fs.existsSync(path.join(remoteWeb, 'wp-content', 'themes', 'gone')) && !isLink(path.join(remoteWeb, 'wp-content', 'themes', 'gone')));
 
 	// Database: backup in the website's own private folder outside the webroot, collations rewritten, temp dump cleaned up
-	const privateDir = path.join(accountHome, '.hostinger-connect', 'domains_shop.example.com_public_html');
+	// Named after the webroot plus a checksum of its full path, so two webroots never share a folder.
+	const privateParent = path.join(accountHome, '.hostinger-connect');
+	const [privateName] = fs.readdirSync(privateParent);
+	assert.match(privateName, /^domains_shop\.example\.com_public_html-\d+$/);
+	const privateDir = path.join(privateParent, privateName);
 	assert.equal(fs.statSync(privateDir).mode & 0o777, 0o700);
 	assert.ok(fs.existsSync(path.join(privateDir, 'local-backup-before-push.sql')));
 	const imported = fs.readFileSync(path.join(dirs.state, 'imported.sql'), 'utf8');

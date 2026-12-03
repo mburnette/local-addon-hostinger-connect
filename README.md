@@ -75,6 +75,8 @@ To build a package yourself, run `npm run package`, or use `npm run release -- p
    - Pull options: Files and/or Database; back up the Local database first; delete Local files that aren't on Hostinger (on by default).
    - Every pull moves the Local files it replaces or deletes into `app/hostinger-backups/pull-<time>/` instead of discarding them. The last 3 are kept.
 
+Once a site is linked, a small Hostinger logo appears next to its name in Local's sites list, and **Tools → Hostinger** shows a green check. Other ConnectLocal add-ons put their logos in the same spot, so a site linked to more than one host shows each logo side by side.
+
 Progress appears in Local's site overlay. When the transfer finishes, a banner reports success or the error.
 
 ### How the SSH server is found
@@ -198,7 +200,7 @@ The add-on itself was then run against that website, with Local's own rsync 3.1.
 - **Cloud and Business plans** are expected to match Premium (same port and layout) but were not tested separately.
 - **No pre-push backup:** Hostinger's API can't make one for web hosting. Rely on Hostinger's automatic backups and the database copy the add-on keeps.
 - **Multisite:** the domain columns in `wp_blogs` and `wp_site` are not rewritten.
-- **Windows:** password logins aren't supported (add Local's key in hPanel), and nothing has been tested on Windows.
+- **Windows:** password logins aren't supported (add Local's key in hPanel). A full pull has been run on Windows 11 with ConnectLocal for Pressable after the Windows path fixes; pushes haven't been tried on Windows.
 
 ## Development
 
@@ -238,7 +240,22 @@ lib/
   main/updater.js         checks GitHub releases and installs updates through Local's add-on installer
   renderer.js             hooks: Tools → Hostinger tab, header pull/push buttons, create-site option, stylesheet
   renderer/components.js  React UI (plain React.createElement, no build step)
+  renderer/siteMarks.js   logo marks in Local's sites list, shared with other ConnectLocal add-ons by DOM convention
 ```
+
+### Sites-list marks (keep in sync across ConnectLocal add-ons)
+
+Local has no hook for its sites list, so `renderer/siteMarks.js` adds the host's logo to each linked site's row
+directly. Every ConnectLocal add-on carries its own copy of that file and follows the same convention, so their
+logos share one strip per row instead of colliding:
+
+- one `span[data-connectlocal-marks]` per row, right after the site name, created by whichever add-on needs it first
+  and removed by whichever add-on empties it;
+- one `span[data-connectlocal-host="<host>"]` per linked add-on inside it, in alphabetical order of the host key;
+- inline styles only, so a mark never relies on another add-on's stylesheet.
+
+A new host's add-on keeps `siteMarks.js` unchanged and only changes the `hostKey`, `label`, `color` and IPC channel
+it passes in from `renderer.js`. If the convention itself changes, change it in every add-on.
 
 ### Hostinger API endpoints used
 
